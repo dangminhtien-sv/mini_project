@@ -10,9 +10,17 @@ public abstract class AbstractTree {
         this.treeTypeName = treeTypeName;
     }
 
-    public TreeNode getRoot() { return root; }
-    public void setRoot(TreeNode root) { this.root = (root != null) ? root.cloneTree() : null; }
-    public String getTreeTypeName() { return treeTypeName; }
+    public TreeNode getRoot() {
+        return root;
+    }
+
+    public void setRoot(TreeNode root) {
+        this.root = (root != null) ? root.cloneTree() : null;
+    }
+
+    public String getTreeTypeName() {
+        return treeTypeName;
+    }
 
     public void createEmpty() {
         this.root = null;
@@ -42,13 +50,47 @@ public abstract class AbstractTree {
         return null;
     }
 
+    // Trả về danh sách các node kề theo góc nhìn đồ thị vô hướng (gồm cả cha nếu có)
+    protected List<TreeNode> getUndirectedNeighbors(TreeNode node) {
+        List<TreeNode> neighbors = new ArrayList<>();
+        if (node == null) return neighbors;
+        TreeNode parent = findParent(root, node.getValue());
+        if (parent != null) {
+            neighbors.add(parent);
+        }
+        neighbors.addAll(node.getChildren());
+        return neighbors;
+    }
+
+    // Trả về trọng số cạnh giữa 2 node theo tính chất vô hướng
+    public Integer getEdgeWeight(int u, int v) {
+        TreeNode nodeU = findNode(root, u);
+        if (nodeU != null) {
+            Integer w = nodeU.getWeightTo(v);
+            if (w != null) return w;
+        }
+        TreeNode nodeV = findNode(root, v);
+        if (nodeV != null) {
+            Integer w = nodeV.getWeightTo(u);
+            if (w != null) return w;
+        }
+        return null;
+    }
+
     public abstract List<AnimationStep> insert(Integer parentValue, int newValue) throws Exception;
+
+    public abstract List<AnimationStep> insert(Integer parentValue, int newValue, int weight) throws Exception;
+
     public abstract List<AnimationStep> delete(int value) throws Exception;
 
     public List<AnimationStep> update(int oldValue, int newValue) throws Exception {
-        if (contains(newValue)) throw new Exception("New value " + newValue + " already exists in the tree!");
+        if (contains(newValue)) {
+            throw new Exception("New value " + newValue + " already exists in the tree!");
+        }
         TreeNode target = findNode(root, oldValue);
-        if (target == null) throw new Exception("Node with value " + oldValue + " not found!");
+        if (target == null) {
+            throw new Exception("Node with value " + oldValue + " not found!");
+        }
 
         List<AnimationStep> steps = new ArrayList<>();
         steps.add(new AnimationStep(root, Set.of(oldValue), 1, "Found node " + oldValue));

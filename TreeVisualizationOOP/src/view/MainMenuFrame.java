@@ -17,7 +17,7 @@ public class MainMenuFrame extends JFrame {
         header.setBorder(BorderFactory.createEmptyBorder(20, 10, 10, 10));
         JLabel title = new JLabel("TREE DATA STRUCTURES VISUALIZATION", SwingConstants.CENTER);
         title.setFont(new Font("Arial", Font.BOLD, 22));
-        JLabel subtitle = new JLabel("Object-Oriented Programming Mini-Project", SwingConstants.CENTER);
+        JLabel subtitle = new JLabel("Undirected Weighted Trees - OOP Mini-Project", SwingConstants.CENTER);
         subtitle.setFont(new Font("Arial", Font.ITALIC, 14));
         header.add(title);
         header.add(subtitle);
@@ -70,8 +70,8 @@ public class MainMenuFrame extends JFrame {
     }
 
     private Integer askBalanceThreshold() {
-        String input = JOptionPane.showInputDialog(this, 
-            "Enter max depth difference threshold between leaf nodes (k >= 0):", "1");
+        String input = JOptionPane.showInputDialog(this,
+                "Enter max depth difference threshold between leaf nodes (k >= 0):", "1");
         if (input == null) return null;
         try {
             int k = Integer.parseInt(input.trim());
@@ -90,18 +90,19 @@ public class MainMenuFrame extends JFrame {
 
     private void showHelp() {
         String helpText = "PROJECT OBJECTIVE:\n"
-                + "Visualize basic operations on 4 types of tree data structures.\n\n"
+                + "Visualize basic operations on undirected weighted tree data structures.\n\n"
                 + "USER GUIDE:\n"
                 + "1. Select one of the 4 tree types from the main menu.\n"
                 + "2. For balanced trees, enter the maximum allowed leaf depth difference (k).\n"
                 + "3. In the visualizer screen, choose an operation (Create, Insert, Delete, Update, Traverse, Search).\n"
-                + "4. Observe the tree canvas and executing pseudo-code. Use player controls to Pause/Play, step through execution, or Undo/Redo.";
+                + "4. Enter node values and positive edge weights when prompted.\n"
+                + "5. Use player controls to Play/Pause, step backward/forward, or Undo/Redo.";
         JOptionPane.showMessageDialog(this, helpText, "User Guide", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void confirmQuit() {
-        int choice = JOptionPane.showConfirmDialog(this, 
-            "Are you sure you want to quit the application?", "Confirm Quit", JOptionPane.YES_NO_OPTION);
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to quit the application?", "Confirm Quit", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION) {
             System.exit(0);
         }
