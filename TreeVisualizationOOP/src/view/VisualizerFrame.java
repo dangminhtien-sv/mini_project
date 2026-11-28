@@ -33,9 +33,13 @@ public class VisualizerFrame extends JFrame {
 
         JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
         topBar.setBackground(new Color(235, 240, 245));
+
         JButton btnBack = new JButton("<- Back");
         btnBack.addActionListener(e -> {
-            if (animationTimer != null) animationTimer.stop();
+            if (animationTimer != null) {
+                animationTimer.stop();
+            }
+            isPlaying = false;
             mainMenu.setVisible(true);
             dispose();
         });
@@ -43,7 +47,15 @@ public class VisualizerFrame extends JFrame {
         JLabel lblType = new JLabel("Tree Type: " + tree.getTreeTypeName());
         lblType.setFont(new Font("Arial", Font.BOLD, 14));
 
-        String[] ops = {"Create (Empty)", "Insert", "Delete", "Update", "Traverse (BFS)", "Traverse (DFS)", "Search"};
+        String[] ops = {
+            "Create (Empty)",
+            "Insert",
+            "Delete",
+            "Update",
+            "Traverse (BFS)",
+            "Traverse (DFS)",
+            "Search"
+        };
         JComboBox<String> opCombo = new JComboBox<>(ops);
         JButton btnExecute = new JButton("Execute");
         btnExecute.addActionListener(e -> handleOperation((String) opCombo.getSelectedItem()));
@@ -56,6 +68,10 @@ public class VisualizerFrame extends JFrame {
         add(topBar, BorderLayout.NORTH);
 
         canvas = new TreeCanvas();
+        JScrollPane canvasScrollPane = new JScrollPane(canvas);
+        canvasScrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        canvasScrollPane.getHorizontalScrollBar().setUnitIncrement(16);
+
         codeListModel = new DefaultListModel<>();
         codeList = new JList<>(codeListModel);
         codeList.setFont(new Font("Consolas", Font.PLAIN, 14));
@@ -66,13 +82,14 @@ public class VisualizerFrame extends JFrame {
         rightPanel.setBorder(BorderFactory.createTitledBorder("Pseudo-Code Execution"));
         rightPanel.add(new JScrollPane(codeList), BorderLayout.CENTER);
 
-        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, canvas, rightPanel);
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, canvasScrollPane, rightPanel);
         splitPane.setDividerLocation(680);
         add(splitPane, BorderLayout.CENTER);
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
         statusLabel = new JLabel(" Ready. Please select an operation from the toolbar.");
         statusLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+
         progressBar = new JProgressBar(0, 100);
         progressBar.setStringPainted(true);
 
@@ -124,6 +141,8 @@ public class VisualizerFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "No operations to Undo!");
             return;
         }
+        animationTimer.stop();
+        isPlaying = false;
         redoStack.push(tree.getRoot() != null ? tree.getRoot().cloneTree() : null);
         tree.setRoot(undoStack.pop());
         canvas.updateState(tree.getRoot(), Set.of());
@@ -135,6 +154,8 @@ public class VisualizerFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "No operations to Redo!");
             return;
         }
+        animationTimer.stop();
+        isPlaying = false;
         undoStack.push(tree.getRoot() != null ? tree.getRoot().cloneTree() : null);
         tree.setRoot(redoStack.pop());
         canvas.updateState(tree.getRoot(), Set.of());
@@ -142,6 +163,7 @@ public class VisualizerFrame extends JFrame {
     }
 
     private void handleOperation(String op) {
+        if (op == null) return;
         try {
             animationTimer.stop();
             isPlaying = false;
@@ -151,29 +173,46 @@ public class VisualizerFrame extends JFrame {
                 case "Create (Empty)":
                     saveStateForUndo();
                     tree.createEmpty();
-                    loadPseudoCode(new String[]{"1. root = null;", "2. // Initialize empty tree"});
+                    loadPseudoCode(new String[]{
+                        "1. root = null;",
+                        "2. // Initialize empty undirected weighted tree"
+                    });
                     steps.add(new AnimationStep(null, Set.of(), 0, "Created a new empty tree."));
                     break;
 
                 case "Insert":
-                    Integer parentVal = null;
-                    if (tree.getRoot() != null) {
+                    if (tree.getRoot() == null) {
+                        String rStr = JOptionPane.showInputDialog(this, "Tree is empty. Enter Root Node Value (integer):");
+                        if (rStr == null) return;
+                        int rootVal = Integer.parseInt(rStr.trim());
+
+                        saveStateForUndo();
+                        loadPseudoCode(new String[]{
+                            "1. Node newNode = new Node(rootVal);",
+                            "2. root = newNode;"
+                        });
+                        steps = tree.insert(null, rootVal);
+                    } else {
                         String pStr = JOptionPane.showInputDialog(this, "Enter Parent Node Value:");
                         if (pStr == null) return;
-                        parentVal = Integer.parseInt(pStr.trim());
-                    }
-                    String vStr = JOptionPane.showInputDialog(this, "Enter New Node Value (integer):");
-                    if (vStr == null) return;
-                    int newVal = Integer.parseInt(vStr.trim());
+                        int parentVal = Integer.parseInt(pStr.trim());
 
-                    saveStateForUndo();
-                    loadPseudoCode(new String[]{
-                        "1. Node newNode = new Node(newVal);",
-                        "2. if (root == null) root = newNode;",
-                        "3. Node parent = findNode(root, parentVal);",
-                        "4. parent.addChild(newNode);"
-                    });
-                    steps = tree.insert(parentVal, newVal);
+                        String vStr = JOptionPane.showInputDialog(this, "Enter New Node Value (integer):");
+                        if (vStr == null) return;
+                        int newVal = Integer.parseInt(vStr.trim());
+
+                        String wStr = JOptionPane.showInputDialog(this, "Enter Edge Weight (positive integer):", "1");
+                        if (wStr == null) return;
+                        int weight = Integer.parseInt(wStr.trim());
+
+                        saveStateForUndo();
+                        loadPseudoCode(new String[]{
+                            "1. Node newNode = new Node(newVal);",
+                            "2. Node parent = findNode(root, parentVal);",
+                            "3. parent.addUndirectedEdge(newNode, weight);"
+                        });
+                        steps = tree.insert(parentVal, newVal, weight);
+                    }
                     break;
 
                 case "Delete":
@@ -186,7 +225,7 @@ public class VisualizerFrame extends JFrame {
                         "1. if (root == null) return;",
                         "2. Node target = findNode(root, val);",
                         "3. if (target == root) root = null;",
-                        "4. else parent.removeChild(target);"
+                        "4. else parent.removeEdge(target);"
                     });
                     steps = tree.delete(delVal);
                     break;
@@ -211,7 +250,7 @@ public class VisualizerFrame extends JFrame {
                         "1. Queue<Node> q = new LinkedList<>(); q.add(root);",
                         "2. while (!q.isEmpty()) {",
                         "3.    Node curr = q.poll(); visit(curr);",
-                        "4.    q.addAll(curr.getChildren());",
+                        "4.    q.addAll(curr.getNeighbors());",
                         "5. }"
                     });
                     steps = tree.traverse(true);
@@ -222,7 +261,7 @@ public class VisualizerFrame extends JFrame {
                         "1. void dfs(Node node) {",
                         "2.    if (node == null) return;",
                         "3.    visit(node);",
-                        "4.    for (Node child : node.getChildren()) dfs(child);",
+                        "4.    for (Edge e : node.getEdges()) dfs(e.target);",
                         "5. }"
                     });
                     steps = tree.traverse(false);
@@ -251,14 +290,24 @@ public class VisualizerFrame extends JFrame {
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Please enter a valid integer!", "Input Error", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
-            if (!undoStack.isEmpty()) undoStack.pop(); 
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Notice", JOptionPane.WARNING_MESSAGE);
+            ex.printStackTrace();
+            if (!undoStack.isEmpty()) {
+                undoStack.pop();
+            }
+            String message = ex.getMessage();
+            if (message == null || message.trim().isEmpty()) {
+                StackTraceElement top = ex.getStackTrace().length > 0 ? ex.getStackTrace()[0] : null;
+                message = ex.getClass().getSimpleName() + (top != null ? " at " + top : "");
+            }
+            JOptionPane.showMessageDialog(this, message, "Notice", JOptionPane.WARNING_MESSAGE);
         }
     }
 
     private void loadPseudoCode(String[] lines) {
         codeListModel.clear();
-        for (String line : lines) codeListModel.addElement(line);
+        for (String line : lines) {
+            codeListModel.addElement(line);
+        }
     }
 
     private void renderCurrentStep() {
@@ -266,12 +315,16 @@ public class VisualizerFrame extends JFrame {
         AnimationStep step = currentSteps.get(currentStepIndex);
         canvas.updateState(step.getTreeSnapshot(), step.getHighlightedNodes());
         statusLabel.setText(" Step " + (currentStepIndex + 1) + "/" + currentSteps.size() + ": " + step.getDescription());
-        
+
         int progress = (int) (((double) (currentStepIndex + 1) / currentSteps.size()) * 100);
         progressBar.setValue(progress);
 
-        if (step.getHighlightedCodeLine() < codeListModel.size()) {
-            codeList.setSelectedIndex(step.getHighlightedCodeLine());
+        int lineIdx = step.getHighlightedCodeLine();
+        if (lineIdx >= 0 && lineIdx < codeListModel.size()) {
+            codeList.setSelectedIndex(lineIdx);
+            codeList.ensureIndexIsVisible(lineIdx);
+        } else {
+            codeList.clearSelection();
         }
     }
 
@@ -297,7 +350,9 @@ public class VisualizerFrame extends JFrame {
             animationTimer.stop();
             isPlaying = false;
         } else {
-            if (currentStepIndex >= currentSteps.size() - 1) currentStepIndex = -1;
+            if (currentStepIndex >= currentSteps.size() - 1) {
+                currentStepIndex = -1;
+            }
             animationTimer.start();
             isPlaying = true;
         }

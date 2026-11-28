@@ -12,12 +12,17 @@ public class BalancedTree extends GenericTree {
 
     @Override
     public List<AnimationStep> insert(Integer parentValue, int newValue) throws Exception {
+        return insert(parentValue, newValue, 1);
+    }
+
+    @Override
+    public List<AnimationStep> insert(Integer parentValue, int newValue, int weight) throws Exception {
         TreeNode backup = (root != null) ? root.cloneTree() : null;
-        List<AnimationStep> steps = super.insert(parentValue, newValue);
+        List<AnimationStep> steps = super.insert(parentValue, newValue, weight);
         int[] depths = getMinMaxLeafDepth(root);
         if (depths[1] - depths[0] > maxDiff) {
             this.root = backup;
-            throw new Exception("Balance condition violated! Leaf depth difference (" 
+            throw new Exception("Balance condition violated! Leaf depth difference ("
                     + (depths[1] - depths[0]) + ") exceeds threshold k = " + maxDiff);
         }
         return steps;
